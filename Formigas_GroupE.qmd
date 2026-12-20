@@ -1,0 +1,332 @@
+---
+title: "Quais os fatores que influenciam o recrutamento de formigas?"
+subtitle: "Isco, habitat e tempo até à primeira chegada no Jardim do Campo Grande"
+author: "Group E — Dinis Barreto (63464), Tiago Esteves (63510), Tomás Cardoso (63556) e Guilherme Santos (63484)"
+date: "2026-12-20"
+date-format: "DD/MM/YYYY"
+toc: true
+number-sections: true
+colorlinks: true
+format:
+  html: 
+    code-fold: true
+    html-math-method: katex
+    self-contained: true
+  pdf: 
+    geometry: 
+      - top=30mm
+      - left=20mm
+  docx: default
+editor: visual
+csl: mee.csl
+bibliography: ENrefs.bib
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Introduction (3/20)
+
+A procura e a exploração de recursos alimentares são fundamentais para a sobrevivência das colónias de formigas. Em muitas espécies, a obreira que descobre uma fonte de alimento recruta outras obreiras através da deposição de feromonas que as orientam até ao recurso [@Kolay2020]. A intensidade do recrutamento pode variar em função de fatores bióticos e abióticos.
+
+Entre estes destaca-se a composição nutricional dos recursos, uma vez que os hidratos de carbono fornecem energia às obreiras, enquanto as proteínas são essenciais ao desenvolvimento das larvas [@Dussutour2009]. A qualidade do alimento pode ainda influenciar a intensidade da marcação dos trilhos de feromonas e, consequentemente, o recrutamento [@beckers1993].
+
+Em ambientes urbanos, as diferenças microclimáticas entre superfícies pavimentadas e áreas com cobertura vegetal [@Diamond2018] podem influenciar a atividade das formigas, dado que a temperatura condiciona a procura de alimento [@Cerda1998]. Adicionalmente, a rapidez de descoberta de um recurso poderá refletir a atividade das obreiras nas proximidades do ninho e estar associada ao recrutamento subsequente.
+
+Este estudo teve como objetivo avaliar de que forma a taxa de recrutamento de formigas no Jardim do Campo Grande, em Lisboa, varia com o tipo de isco (água, mel ou fiambre), o habitat (pavimento ou relvado) e o tempo até à chegada da primeira obreira, tendo sido elaboradas três hipóteses ecológicas.
+
+## The question (1/20)
+
+**Quais os fatores que influenciam o recrutamento de formigas?**
+
+-   H1: A taxa de recrutamento difere entre os habitats.
+
+    -   Previsão - A taxa de recrutamento será maior no relvado, por ser um substrato mais próximo do natural.
+
+-   H2: A taxa de recrutamento difere entre os tipos de isco.
+
+    -   Previsão - A taxa de recrutamento será maior no mel, pelo seu teor de açúcares.
+
+-   H3: A taxa de recrutamento varia com o tempo de chegada da 1ª obreira.
+
+    -   Previsão - A taxa de recrutamento será maior quanto mais rápida for a descoberta do isco.
+
+## The data (1/20)
+
+-   the data .xlsx: recrutamento_formigas_limpo.xlsx
+-   the metadata .txt: METADATAFormigas_GroupE.txt
+-   this report compiled as a .pdf (preferred) Formigas_GroupE.pdf
+-   GitHub Repository: <https://github.com/dinisbarreto06/GroupE_EN2026PW.txt>
+
+Variáveis:
+
+-   Y resposta (contínua): taxa de recrutamento - estimada pelo declive em formigas/min (demonstração nos Methods).
+-   X1 explicatória (binária): habitat da colónia - pavimento ou relvado.
+-   X2 explicatória (categórica): isco - água (controlo), mel ou fiambre.
+-   X3 explicatória (contínua): tempo até à chegada da primeira obreira - em segundos, convertido em minutos.
+-   **Outros registos** — número da colónia e do cartão, chegada até 1200 s (sim/não) e número de obreiras aos 0, 5, 10 e 15 min após a chegada da primeira formiga.
+
+# Methods (3/20)
+
+Em outubro e novembro, entre as 10 h e as 18 h, selecionámos por conveniência os primeiros ninhos encontrados no Jardim do Campo Grande, em Lisboa. Mantivemos pelo menos 3 m entre ninhos para reduzir a possibilidade de interação e amostrámos 17 colónias em cada habitat, num total de 34.
+
+Em cada colónia, colocámos simultaneamente três cartões de 10 cm², equidistantes entre si e a 1 m da entrada do ninho, distribuindo os três iscos aleatoriamente pelas posições e mantendo constante a quantidade de cada isco entre colónias. Obtivemos 102 cartões, 51 por habitat, considerando que os três cartões de uma colónia constituem observações emparelhadas. Cronometrámos separadamente a primeira chegada a cada cartão, até 1200 s. A partir dessa chegada, contámos as obreiras presentes no cartão de cinco em cinco minutos, durante 15 min. Ao minuto zero havia uma obreira. Um zero posterior corresponde à ausência de obreiras nesse instante. Em cada contagem registámos todas as obreiras dentro dos limites do cartão, incluindo as que se encontravam afastadas do isco.
+
+Para cada cartão com registo de primeira chegada, calculou-se a taxa de recrutamento através do declive de uma regressão linear simples, ajustada pelo método dos mínimos quadrados ao número de obreiras em função do tempo (0, 5, 10 e 15 minutos). Os declives foram calculados inicialmente no Excel.
+
+```{r, echo=TRUE}
+library(readxl)
+data <- read_excel("recrutamento_formigas_limpo.xlsx")
+```
+
+# Exploratory Data Analysis (4/20)
+
+```{r}
+library(lmtest)
+library(sandwich)
+library(emmeans)
+```
+
+Houve chegada em **99 dos 102 cartões** (97,1%), sendo que os três cartões sem chegada estavam no pavimento, dois com água e um com mel. Todas as comparações e gráficos seguintes dizem respeito aos cartões descobertos.
+
+```{r}
+
+#só queremos utilizar as amostras descobertas
+d <- data[data$chegada_ate_1200_s == "Sim", ]
+y <- d$"declive_formigas/min"
+
+#simplificámos o nome da coluna só para ser mais fácil escrever
+d$declive <- d[["declive_formigas/min"]]
+
+# Converter o tempo para minutos para ser  mais fácil interpretar os resultados mais à frente
+d$primeira_chegada_min <- d$primeira_chegada_s / 60
+```
+
+```{r}
+#resumo dos resultados
+media_global <- round(mean(d$declive),3)
+mediana_global <- round(median(d$declive),3)
+
+media_relvado <- round(mean(d$declive[d$habitat=="Relvado"]),3)
+media_pavimento <- round(mean(d$declive[d$habitat=="Pavimento"]),3)
+mediana_relvado <- round(median(d$declive[d$habitat=="Relvado"]) ,3)
+mediana_pavimento <- round(median(d$declive[d$habitat=="Pavimento"]),3)
+
+media_agua <- round(mean(d$declive[d$isco=="Água"]),3)
+media_mel <- round(mean(d$declive[d$isco=="Mel"]),3)
+media_fiambre <- round(mean(d$declive[d$isco=="Proteína"]),3)
+mediana_agua <- round(median(d$declive[d$isco=="Água"]) ,3)
+mediana_mel <- round(median(d$declive[d$isco=="Mel"]),3)
+mediana_fiambre <- round(median(d$declive[d$isco=="Proteína"]),3)
+
+resumo <- data.frame(
+  Categoria = c("Global", "Relvado", "Pavimento", "Água", "Mel", "Fiambre"),
+  Média = c(media_global, media_relvado, media_pavimento, media_agua, media_mel, media_fiambre), 
+  Mediana = c(mediana_global, mediana_relvado, mediana_pavimento, mediana_agua, mediana_mel, mediana_fiambre))
+```
+
+Para avaliar a relação entre cada variável explicativa e a taxa de recrutamento, ajustaram-se três modelos lineares simples, considerando um nível de significância de 5%. A normalidade dos resíduos foi avaliada através do teste de Shapiro-Wilk.
+
+**Habitat**
+
+```{r}
+grafico_habitat <- boxplot(d$declive~d$habitat,
+            main="Recrutamento de formigas em função\ndo tipo de Habitat",
+            xlab="Tipo de Habitat",
+            ylab="Taxa de recrutamento",
+            col=c("grey","green4"),pch=16)
+```
+
+**Figura 1.** Declive (formigas/min) no pavimento (48 cartões) e no relvado (51 cartões).
+
+A mediana no relvado superou a do pavimento em `r mediana_relvado - mediana_pavimento` formigas/min, mas as médias foram muito próximas e as caixas em grande parte sobrepõem-se.
+
+```{r}
+
+# definir a referência
+d$habitat <- relevel(as.factor(d$habitat), ref = "Relvado")
+
+modelo_habitat <- lm(declive ~ habitat, data = d)
+```
+
+```{r, echo=FALSE}
+
+shapiro.test(residuals(modelo_habitat))
+```
+
+Uma vez que p \< 0,05, rejeitou-se a hipótese nula de normalidade dos resíduos. Apesar deste desvio, manteve-se o modelo linear com erros-padrão robustos agrupados por colónia.
+
+Hipóteses a testar:
+
+-   H0 - A taxa de recrutamento é igual entre os habitats.
+
+-   H1 - A taxa de recrutamento difere entre os habitats.
+
+```{r}
+
+coeftest(modelo_habitat, vcov. = vcovCL(modelo_habitat,
+                        cluster = d$colonia,
+                        type = "HC1"), df = 33)
+```
+
+Não se verificaram diferenças estatisticamente significativas na taxa média de recrutamento de formigas entre o relvado e o pavimento (t = −0,055, gl = 33, p = 0,957), não rejeitamos H0
+
+**Tipo de isco**
+
+```{r}
+grafico_isco <-boxplot(d$declive~d$isco,
+        main="Recrutamento de formigas em função\ndo tipo de Isco",
+        xlab="Tipo de Isco",ylab="Taxa de recrutamento",
+        col=c("lightblue","yellow2","red4"),pch=16)
+```
+
+**Figura 2.** Declive (formigas/min) nos cartões com água (32), mel (33) e proteína (34). A categoria «Proteína» corresponde ao fiambre.
+
+Observou-se uma mediana da taxa de recrutamento superior no mel (`r mediana_mel`) seguida do fiambre (`r mediana_fiambre`) e da água (`r mediana_agua`). Verificou-se ainda uma maior dispersão dos valores no mel e uma sobreposição considerável entre as distribuições do mel e do fiambre.
+
+```{r}
+#definir a referencia
+d$isco <- relevel(as.factor(d$isco), ref = "Água")
+
+modelo_isco <- lm(declive ~ isco, data = d)
+```
+
+```{r, echo=FALSE}
+
+shapiro.test(residuals(modelo_isco))
+```
+
+Uma vez que p \< 0,05, rejeitou-se a hipótese nula de normalidade dos resíduos. Aplicou-se uma transformação logarítmica à variável resposta, adicionando previamente uma constante de 0,18 devido à existência de valores negativos e nulos, e repetiu-se o teste de Shapiro-Wilk:
+
+```{r}
+
+d$log_declive <- log(d$declive + 0.18)
+
+modelo_isco_log <- lm(log_declive ~ isco, data = d)
+```
+
+```{r, echo=FALSE}
+
+shapiro.test(residuals(modelo_isco_log))
+```
+
+Após a transformação, não se rejeitou a hipótese nula de normalidade dos resíduos (p = 0,893). Utilizou-se o modelo linear transformado com erros-padrão robustos agrupados por colónia, realizando-se comparações múltiplas com correção de Tukey.
+
+Hipóteses a testar:
+
+-   H0: A taxa de recrutamento é igual entre os tipos de isco.
+
+-   H2: A taxa de recrutamento difere entre os tipos de isco.
+
+```{r}
+vcov_isco <- vcovCL(modelo_isco_log,
+                    cluster = d$colonia,
+                    type = "HC1")
+
+medias_isco <- emmeans(modelo_isco_log, ~ isco,
+                       vcov. = vcov_isco,
+                       df = 33)
+
+teste_isco <- pairs(medias_isco, adjust = "tukey")
+
+teste_isco
+```
+
+Verificou-se um recrutamento significativamente superior no mel e no fiambre relativamente à água (p \< 0,001 em ambas as comparações). Contudo, não se observaram diferenças estatisticamente significativas entre o mel e o fiambre (p = 0,378). Rejeitamos H0 para as comparações com a água mas não para a comparação entre o mel e o fiambre.
+
+**Tempo até à primeira chegada**
+
+```{r}
+grafico_pchegada <-plot(d$declive~d$primeira_chegada_min,
+     main="Recrutamento de formigas em função\ndo tempo da 1ª chegada",
+     xlab="Tempo até primeira chegada (min) ",
+     ylab="Taxa de recrutamento",col="blue",pch=22)
+```
+
+**Figura 3.** Taxa de recrutamento (formigas/min) em função do tempo até à primeira chegada (min). Cada quadrado representa um cartão descoberto (n = 99).
+
+A primeira obreira demorou entre 1,12 e 17,70 min a chegar (mediana de 5,83 min). Observou-se uma tendência de diminuição da taxa de recrutamento de formigas com o aumento do tempo até à chegada da primeira obreira. Verificou-se ainda uma maior dispersão dos valores da taxa de recrutamento para tempos de chegada mais reduzidos
+
+```{r}
+modelo_tempo <- lm(declive ~ primeira_chegada_min, data = d)
+```
+
+Realizámos um teste de Shapiro-Wilk para avaliar se os resíduos do modelo linear que utilizámos seguem uma distribuição aproximadamente normal.
+
+```{r}
+shapiro.test(residuals(modelo_tempo))
+```
+
+Uma vez que p \< 0,05, rejeitou-se a hipótese nula de normalidade dos resíduos. Aplicou-se a mesma transformação logarítmica utilizada para o tipo de isco e repetiu-se o teste:
+
+```{r}
+#já tinhammos criado o log_declive
+modelo_tempo_log <- lm(log_declive ~ primeira_chegada_min,
+                       data = d)
+```
+
+```{r, echo=FALSE}
+shapiro.test(residuals(modelo_tempo_log))
+```
+
+Após a transformação, não se rejeitou a hipótese nula de normalidade dos resíduos (p = 0,091). Utilizou-se o modelo linear transformado com erros-padrão robustos agrupados por colónia. A análise gráfica dos resíduos não revelou desvios acentuados à linearidade.
+
+Hipóteses a testar:
+
+-   H0: A taxa de recrutamento não depende do tempo de chegada da 1ª obreira.
+
+-   H3: A taxa de recrutamento varia com o tempo de chegada da 1ª obreira.
+
+```{r}
+plot(modelo_tempo_log, which = 1)
+```
+
+```{r}
+coeftest(modelo_tempo_log,
+         vcov. = vcovCL(modelo_tempo_log,
+                        cluster = d$colonia,
+                        type = "HC1"),
+         df = 33)
+```
+
+Verificou-se uma relação negativa estatisticamente significativa entre o tempo até à chegada da primeira obreira e a taxa de recrutamento de formigas (t = −3,343, gl = 33, p = 0,002), rejeitamos H0.
+
+# Discussion (4/20)
+
+Os resultados sustentaram a previsão relativa ao tempo de chegada da primeira obreira e sustentaram parcialmente a previsão relativa ao tipo de isco.
+
+Não se verificaram diferenças significativas entre habitats (p = 0,957), pelo que não se rejeitou a hipótese nula de igualdade das médias. Este resultado poderá refletir condições microclimáticas semelhantes entre os locais amostrados. Relativamente ao isco, rejeitou-se a hipótese nula de igualdade das médias na escala transformada entre a água e ambos os iscos alimentares (p \< 0,001) e não se rejeitou a hipótese nula na comparação do mel com o fiambre (p = 0,378). Verificou-se uma associação negativa significativa entre o tempo de chegada da primeira obreira e o recrutamento (p = 0,002), rejeitando-se a hipótese nula de ausência de associação linear na escala transformada.
+
+As principais limitações foram a instabilidade meteorológica, a possível redução da atividade das formigas no outono, o curto período de amostragem, a ausência de identificação das espécies e a seleção não aleatória das colónias. A análise individual das variáveis também impossibilitou a avaliação dos seus efeitos conjuntos.
+
+## Answering the question (1/20)
+
+Os dados recolhidos permitiram identificar o tipo de isco e o tempo até à chegada da primeira obreira como fatores significativamente associados à taxa de recrutamento de formigas.
+
+O maior recrutamento observado nos iscos alimentares relativamente à água é concordante com a importância dos hidratos de carbono e das proteínas na satisfação das necessidades nutricionais das colónias [@Dussutour2009]. Adicionalmente, @beckers1993 demonstraram que uma maior concentração de açúcar pode intensificar a marcação dos trilhos de feromonas, contribuindo potencialmente para o recrutamento observado no mel. A associação negativa entre o tempo de descoberta e a taxa de recrutamento poderá refletir uma maior atividade das obreiras nas proximidades do ninho e uma mobilização coletiva mais rápida [@Kolay2020]. Embora a temperatura influencie a atividade das formigas [@Cerda1998], não encontrámos diferenças significativas entre habitats. A ausência de medições da temperatura do solo impossibilitou a avaliação deste possível mecanismo.
+
+Em suma, os resultados sugerem que, nas condições estudadas, o recrutamento de formigas está associado à natureza do recurso alimentar e à rapidez com que este é descoberto.
+
+## If repeating the work (1/20)
+
+Se repetíssemos este estudo, dividiríamos o jardim em quadrantes e selecionaríamos aleatoriamente os quadrantes e os ninhos em cada habitat, reduzindo possíveis enviesamentos de seleção. Realizaríamos amostragens em diferentes épocas do ano, registando a temperatura e a humidade, e identificaríamos as espécies amostradas. Prolongaríamos ainda o período de observação, contabilizando separadamente as entradas e saídas de obreiras. Seria ainda interessante investigar se a preferência pelos diferentes iscos varia com a espécie, a estação do ano ou o habitat.
+
+# Data collection
+
+![](fotos/grupo.jpeg)
+
+**Figura 4.** Disposição dos três cartões no relvado do Jardim do Campo Grande.
+
+![](fotos/pavimento.jpeg) ![](fotos/relvado.jpeg)
+
+**Figura 5.** Colocação dos cartões de amostragem no pavimento e no relvado.
+
+![](fotos/fiambre.jpg){width="7cm"}
+
+**Figura 6.** Obreiras no cartão com fiambre.
+
+# References (1/20)
+
+::: {#refs}
+:::

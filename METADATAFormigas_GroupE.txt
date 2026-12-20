@@ -1,0 +1,56 @@
+METADADOS – ECOLOGIA NUMÉRICA 2026/2027
+Grupo E
+
+Título: Quais os fatores que influenciam o recrutamento de formigas?
+
+Local: Jardim do Campo Grande, Lisboa.
+Período de amostragem: outubro e novembro de 2026.
+Horário de amostragem: 10h às 18h.
+
+Descrição dos dados:
+O conjunto de dados contém 102 amostras, correspondentes a
+34 colónias de formigas, com três cartões por colónia.
+Cada linha corresponde a um cartão de amostragem.
+
+Descrição das variáveis:
+
+amostra – Identificador único de cada cartão de amostragem.
+
+colonia – Identificador da colónia à qual pertence cada cartão.
+
+habitat – Variável categórica binária que identifica o habitat
+da colónia (Relvado ou Pavimento).
+
+isco – Variável categórica que identifica o tipo de isco
+utilizado (Água, Mel ou Proteína, correspondendo esta última
+ao fiambre).
+
+primeira_chegada_s – Tempo, em segundos, desde a colocação
+do cartão até à chegada da primeira obreira.
+
+chegada_ate_1200_s – Indica se ocorreu a chegada de uma
+obreira nos primeiros 1200 segundos (Sim ou Não).
+
+obreiras_0min – Número de obreiras presentes no cartão
+no momento da primeira chegada.
+
+obreiras_5min – Número de obreiras presentes no cartão
+5 minutos após a primeira chegada.
+
+obreiras_10min – Número de obreiras presentes no cartão
+10 minutos após a primeira chegada.
+
+obreiras_15min – Número de obreiras presentes no cartão
+15 minutos após a primeira chegada.
+
+declive_formigas/min – Taxa de recrutamento de formigas,
+calculada através do declive da reta de regressão linear
+ajustada às quatro contagens (formigas/min).
+
+Valores ausentes:
+As células em branco correspondem a cartões em que não
+ocorreu a chegada de nenhuma obreira nos primeiros 1200 s.
+
+Valores nulos:
+O valor zero nas contagens indica a ausência de obreiras
+no cartão naquele momento, após uma primeira chegada.
